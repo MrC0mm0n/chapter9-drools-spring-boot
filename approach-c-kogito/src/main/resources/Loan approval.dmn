@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/"
+             xmlns:dmndi="https://www.omg.org/spec/DMN/20230324/DMNDI/"
+             xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/"
+             xmlns:di="http://www.omg.org/spec/DMN/20180521/DI/"
+             id="_loan_approval_definitions"
+             name="Loan approval"
+             namespace="https://example.com/dmn/loan">
+
+  <itemDefinition id="_t_applicant" name="Applicant" isCollection="false">
+    <itemComponent id="_ic_age" name="Age">
+      <typeRef>number</typeRef>
+    </itemComponent>
+    <itemComponent id="_ic_credit_score" name="Credit score">
+      <typeRef>number</typeRef>
+    </itemComponent>
+  </itemDefinition>
+
+  <inputData id="_applicant_input" name="Applicant">
+    <variable name="Applicant" typeRef="Applicant"/>
+  </inputData>
+
+  <inputData id="_amount_input" name="Requested amount">
+    <variable name="Requested amount" typeRef="number"/>
+  </inputData>
+
+  <decision id="_risk_decision" name="Risk category">
+    <variable name="Risk category" typeRef="string"/>
+    <informationRequirement id="_ir_risk_applicant">
+      <requiredInput href="#_applicant_input"/>
+    </informationRequirement>
+    <informationRequirement id="_ir_risk_amount">
+      <requiredInput href="#_amount_input"/>
+    </informationRequirement>
+    <decisionTable id="_risk_table" hitPolicy="UNIQUE">
+      <input id="_risk_in_credit" label="Credit score">
+        <inputExpression typeRef="number">
+          <text>Applicant.Credit score</text>
+        </inputExpression>
+      </input>
+      <input id="_risk_in_amount" label="Requested amount">
+        <inputExpression typeRef="number">
+          <text>Requested amount</text>
+        </inputExpression>
+      </input>
+      <output id="_risk_out" label="Risk category"/>
+      <rule id="_risk_r1">
+        <inputEntry><text>&gt;= 750</text></inputEntry>
+        <inputEntry><text>&lt;= 50000</text></inputEntry>
+        <outputEntry><text>"Low"</text></outputEntry>
+      </rule>
+      <rule id="_risk_r2">
+        <inputEntry><text>&gt;= 750</text></inputEntry>
+        <inputEntry><text>&gt; 50000</text></inputEntry>
+        <outputEntry><text>"Medium"</text></outputEntry>
+      </rule>
+      <rule id="_risk_r3">
+        <inputEntry><text>[650..750)</text></inputEntry>
+        <inputEntry><text>-</text></inputEntry>
+        <outputEntry><text>"Medium"</text></outputEntry>
+      </rule>
+      <rule id="_risk_r4">
+        <inputEntry><text>&lt; 650</text></inputEntry>
+        <inputEntry><text>-</text></inputEntry>
+        <outputEntry><text>"High"</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+
+  <decision id="_approval_decision" name="Approval">
+    <variable name="Approval" typeRef="boolean"/>
+    <informationRequirement id="_ir_app_risk">
+      <requiredDecision href="#_risk_decision"/>
+    </informationRequirement>
+    <informationRequirement id="_ir_app_amount">
+      <requiredInput href="#_amount_input"/>
+    </informationRequirement>
+    <decisionTable id="_approval_table" hitPolicy="UNIQUE">
+      <input id="_app_in_risk" label="Risk category">
+        <inputExpression typeRef="string">
+          <text>Risk category</text>
+        </inputExpression>
+      </input>
+      <input id="_app_in_amount" label="Requested amount">
+        <inputExpression typeRef="number">
+          <text>Requested amount</text>
+        </inputExpression>
+      </input>
+      <output id="_app_out" label="Approval"/>
+      <rule id="_app_r1">
+        <inputEntry><text>"Low"</text></inputEntry>
+        <inputEntry><text>-</text></inputEntry>
+        <outputEntry><text>true</text></outputEntry>
+      </rule>
+      <rule id="_app_r2">
+        <inputEntry><text>"Medium"</text></inputEntry>
+        <inputEntry><text>&lt;= 50000</text></inputEntry>
+        <outputEntry><text>true</text></outputEntry>
+      </rule>
+      <rule id="_app_r3">
+        <inputEntry><text>"Medium"</text></inputEntry>
+        <inputEntry><text>&gt; 50000</text></inputEntry>
+        <outputEntry><text>false</text></outputEntry>
+      </rule>
+      <rule id="_app_r4">
+        <inputEntry><text>"High"</text></inputEntry>
+        <inputEntry><text>-</text></inputEntry>
+        <outputEntry><text>false</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+
+  <decision id="_approval_reason_decision" name="Approval reason">
+    <variable name="Approval reason" typeRef="string"/>
+    <informationRequirement id="_ir_reason_app">
+      <requiredDecision href="#_approval_decision"/>
+    </informationRequirement>
+    <informationRequirement id="_ir_reason_risk">
+      <requiredDecision href="#_risk_decision"/>
+    </informationRequirement>
+    <literalExpression typeRef="string">
+      <text>if Approval then "Approved (" + Risk category + " risk)" else "Declined (" + Risk category + " risk)"</text>
+    </literalExpression>
+  </decision>
+
+  <decisionService id="_loan_scoring_service" name="Loan scoring service">
+    <variable name="Loan scoring service"/>
+    <outputDecision href="#_approval_decision"/>
+    <outputDecision href="#_approval_reason_decision"/>
+    <inputData href="#_applicant_input"/>
+    <inputData href="#_amount_input"/>
+  </decisionService>
+
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram id="_loan_approval_diagram" name="Loan approval diagram">
+      <dmndi:DMNShape id="_shape_service" dmnElementRef="_loan_scoring_service">
+        <dc:Bounds x="30" y="20" width="990" height="230"/>
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="_shape_applicant" dmnElementRef="_applicant_input">
+        <dc:Bounds x="60" y="60" width="160" height="60"/>
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="_shape_amount" dmnElementRef="_amount_input">
+        <dc:Bounds x="60" y="170" width="160" height="60"/>
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="_shape_risk" dmnElementRef="_risk_decision">
+        <dc:Bounds x="310" y="60" width="170" height="70"/>
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="_shape_approval" dmnElementRef="_approval_decision">
+        <dc:Bounds x="570" y="60" width="170" height="70"/>
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="_shape_reason" dmnElementRef="_approval_reason_decision">
+        <dc:Bounds x="830" y="60" width="170" height="70"/>
+      </dmndi:DMNShape>
+      <dmndi:DMNEdge id="_edge_risk_applicant" dmnElementRef="_ir_risk_applicant">
+        <di:waypoint x="220" y="90"/>
+        <di:waypoint x="310" y="95"/>
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="_edge_risk_amount" dmnElementRef="_ir_risk_amount">
+        <di:waypoint x="220" y="200"/>
+        <di:waypoint x="310" y="110"/>
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="_edge_app_risk" dmnElementRef="_ir_app_risk">
+        <di:waypoint x="480" y="95"/>
+        <di:waypoint x="570" y="95"/>
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="_edge_app_amount" dmnElementRef="_ir_app_amount">
+        <di:waypoint x="220" y="210"/>
+        <di:waypoint x="570" y="115"/>
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="_edge_reason_app" dmnElementRef="_ir_reason_app">
+        <di:waypoint x="740" y="95"/>
+        <di:waypoint x="830" y="95"/>
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="_edge_reason_risk" dmnElementRef="_ir_reason_risk">
+        <di:waypoint x="480" y="110"/>
+        <di:waypoint x="830" y="110"/>
+      </dmndi:DMNEdge>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>

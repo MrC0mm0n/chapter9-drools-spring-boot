@@ -1,0 +1,11 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: approach-b-rule-units
+
+loan:
+  rules:
+    max-amount: 50000
+    min-credit-score: 700

@@ -1,0 +1,62 @@
+package rules.com.example.loan;
+
+import com.example.loan.model.LoanApplication;
+import com.example.loan.model.RiskFlag;
+
+global org.slf4j.Logger log;
+
+// Rules are mutually exclusive via "reason == null" guards (Chapter 3 / Chapter 9):
+// conditions, not file order or salience, decide which rule wins.
+
+rule "Reject applicants under 18"
+when
+    $app : LoanApplication( applicant.age < 18, approved == false, reason == null )
+then
+    modify($app) { setReason("Applicant is a minor") };
+    log.info("Rejected application for {}: minor", $app.getApplicant().getName());
+end
+
+rule "Reject low credit score"
+when
+    $app : LoanApplication( applicant.age >= 18, applicant.creditScore < 600, reason == null )
+then
+    modify($app) { setReason("Credit score below 600") };
+    log.info("Rejected application for {}: low credit score {}", $app.getApplicant().getName(), $app.getApplicant().getCreditScore());
+end
+
+rule "Approve good credit for modest amounts"
+when
+    $app : LoanApplication( applicant.age >= 18,
+                            applicant.creditScore >= 700,
+                            amount <= 50000,
+                            reason == null )
+then
+    modify($app) { setApproved(true), setInterestRate(4.5), setReason("Auto-approved") };
+end
+
+rule "Approve premium credit for larger amounts"
+when
+    $app : LoanApplication( applicant.age >= 18,
+                            applicant.creditScore >= 780,
+                            amount > 50000,
+                            amount <= 100000,
+                            reason == null )
+then
+    modify($app) { setApproved(true), setInterestRate(5.2), setReason("Approved for premium credit") };
+end
+
+rule "Flag very large loan amounts as a result fact"
+when
+    $app : LoanApplication( amount > 80000 )
+    not RiskFlag( code == "LARGE_AMOUNT" )
+then
+    // Collect a result fact; the service reads it after fireAllRules() instead of the rule calling a service.
+    insert( new RiskFlag("LARGE_AMOUNT", "Amount exceeds 80000; flagged for treasury review") );
+end
+
+rule "Manual review fallback"
+when
+    $app : LoanApplication( reason == null )
+then
+    modify($app) { setReason("Manual review required: does not meet auto-approval rules") };
+end

@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/"
+             xmlns:dmndi="https://www.omg.org/spec/DMN/20230324/DMNDI/"
+             xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/"
+             xmlns:di="http://www.omg.org/spec/DMN/20180521/DI/"
+             id="_loan_risk_definitions"
+             name="Loan risk"
+             namespace="https://example.com/dmn/loan-risk">
+
+  <inputData id="_credit_score_input" name="Credit score">
+    <variable name="Credit score" typeRef="number"/>
+  </inputData>
+
+  <inputData id="_dti_input" name="Debt-to-income">
+    <variable name="Debt-to-income" typeRef="number"/>
+  </inputData>
+
+  <decision id="_risk_category_decision" name="Risk category">
+    <variable name="Risk category" typeRef="string"/>
+    <informationRequirement id="_ir_credit">
+      <requiredInput href="#_credit_score_input"/>
+    </informationRequirement>
+    <informationRequirement id="_ir_dti">
+      <requiredInput href="#_dti_input"/>
+    </informationRequirement>
+    <decisionTable id="_risk_table" hitPolicy="UNIQUE">
+      <input id="_risk_in_1" label="Credit score">
+        <inputExpression typeRef="number">
+          <text>Credit score</text>
+        </inputExpression>
+      </input>
+      <input id="_risk_in_2" label="Debt-to-income">
+        <inputExpression typeRef="number">
+          <text>Debt-to-income</text>
+        </inputExpression>
+      </input>
+      <output id="_risk_out" label="Risk category" name="Risk category" typeRef="string"/>
+
+      <!-- Chapter 6 Risk category table -->
+      <rule id="_risk_r1">
+        <inputEntry><text>&gt;= 750</text></inputEntry>
+        <inputEntry><text>&lt; 0.35</text></inputEntry>
+        <outputEntry><text>"Low"</text></outputEntry>
+      </rule>
+      <rule id="_risk_r2">
+        <inputEntry><text>&gt;= 750</text></inputEntry>
+        <inputEntry><text>&gt;= 0.35</text></inputEntry>
+        <outputEntry><text>"Medium"</text></outputEntry>
+      </rule>
+      <rule id="_risk_r3">
+        <inputEntry><text>[650..750)</text></inputEntry>
+        <inputEntry><text>-</text></inputEntry>
+        <outputEntry><text>"Medium"</text></outputEntry>
+      </rule>
+      <rule id="_risk_r4">
+        <inputEntry><text>&lt; 650</text></inputEntry>
+        <inputEntry><text>-</text></inputEntry>
+        <outputEntry><text>"High"</text></outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram id="_loan_risk_diagram" name="Loan risk diagram">
+      <dmndi:DMNShape id="_shape_credit" dmnElementRef="_credit_score_input">
+        <dc:Bounds x="80" y="80" width="160" height="60"/>
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="_shape_dti" dmnElementRef="_dti_input">
+        <dc:Bounds x="80" y="200" width="160" height="60"/>
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="_shape_decision" dmnElementRef="_risk_category_decision">
+        <dc:Bounds x="360" y="130" width="180" height="80"/>
+      </dmndi:DMNShape>
+      <dmndi:DMNEdge id="_edge_credit" dmnElementRef="_ir_credit">
+        <di:waypoint x="240" y="110"/>
+        <di:waypoint x="360" y="155"/>
+      </dmndi:DMNEdge>
+      <dmndi:DMNEdge id="_edge_dti" dmnElementRef="_ir_dti">
+        <di:waypoint x="240" y="230"/>
+        <di:waypoint x="360" y="185"/>
+      </dmndi:DMNEdge>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>

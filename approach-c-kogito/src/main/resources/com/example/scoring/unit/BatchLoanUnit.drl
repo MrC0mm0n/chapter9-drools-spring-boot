@@ -1,0 +1,26 @@
+package com.example.scoring.unit;
+
+unit BatchLoanUnit;
+
+import com.example.scoring.unit.model.LoanApplication;
+
+rule "Approve good credit batch"
+when
+    $a : /applications[ age >= 18, creditScore >= 700, amount <= 50000, reason == null ]
+then
+    $a.setApproved(true);
+    $a.setReason("Auto-approved");
+    applications.update($a);
+end
+
+rule "Reject others batch"
+when
+    $a : /applications[ reason == null ]
+then
+    $a.setReason("Does not meet batch auto-approval criteria");
+    applications.update($a);
+end
+
+query FindApproved
+    $a : /applications[ approved ]
+end
